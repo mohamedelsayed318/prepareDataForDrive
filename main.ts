@@ -1,25 +1,21 @@
 import * as fs from "fs";
 import * as path from "path";
-import * as XLSX from "xlsx";
+import readXlsxFile from "read-excel-file/node";
 import { download } from "./downloader";
 
-async function readExcel(): Promise<void> {
-  const filePath = "./data.xlsx";
-  const fileBuffer = fs.readFileSync(filePath);
-  const workbook = XLSX.read(fileBuffer, { type: "buffer" });
+export async function readExcel(filePath = "./data.xlsx", save = download, baseDir = __dirname): Promise<void> {
+  const sheets = await readXlsxFile(filePath);
 
-  workbook.SheetNames.forEach(async (sheetName) => {
-    console.log(`Processing sheet: ${sheetName}`);
-    const sheet = workbook.Sheets[sheetName];
-    const rows: any[] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+  for (const { sheet, data: rows } of sheets) {
+    console.log("Processing sheet:", sheet);
 
     if (rows.length === 0) {
       console.log("No data found in the sheet.");
-      return;
+      continue;
     }
 
     const parentFolder = rows[0][0]?.toString().trim() || "videos";
-    const dirPath = path.join(__dirname, parentFolder);
+    const dirPath = path.join(baseDir, parentFolder);
     fs.mkdirSync(dirPath, { recursive: true });
     console.log(`Created parent folder: ${dirPath}`);
 
@@ -38,13 +34,15 @@ async function readExcel(): Promise<void> {
       const outputPath = path.join(dirPath, numberedName);
       console.log(`Downloading (${i}/${rows.length - 1}): ${videoUrl}`);
       try {
-        await download(videoUrl, outputPath);
+        await save(videoUrl, outputPath);
         console.log(`✅ Success: ${numberedName}`);
       } catch (error) {
         console.error(`❌ Failed to download ${videoUrl}:`, error);
       }
     }
-  });
+  }
 }
 
-readExcel().catch(console.error);
+if (require.main === module) {
+  readExcel().catch(error => { console.error(error); process.exitCode = 1; });
+}

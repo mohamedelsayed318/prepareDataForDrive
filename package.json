@@ -15,9 +15,9 @@
     "@types/node": "^22.14.1",
     "axios": "^1.8.4",
     "progress-estimator": "^0.3.0",
+    "read-excel-file": "^9.3.29",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.3",
-    "xlsx": "^0.18.5",
     "yargs": "^17.7.2",
     "youtube-dl-exec": "^3.0.21"
   },
